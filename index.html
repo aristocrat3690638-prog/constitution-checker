@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>粒粒本草｜體質辨識</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400;1,500&family=Noto+Serif+TC:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #FAF7F2;
+  --ink:   #22190E;
+  --ink2:  #3A2F1F;
+  --mist:  #8C7D66;
+  --sage:  #5C6B4A;
+  --sage2: #7A8F63;
+  --line:  rgba(92,107,74,0.18);
+  --line2: rgba(92,107,74,0.09);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background-color:var(--bg);
+  color:var(--ink);
+  font-family:'Noto Serif TC',serif;font-weight:300;
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ── Chinese 回紋 tile pattern layer ── */
+#bg-pattern{
+  position:fixed;inset:0;
+  pointer-events:none;z-index:0;
+  opacity:0.045;
+}
+/* ── Radial center glow ── */
+#bg-glow{
+  position:fixed;
+  top:-10vh;left:50%;transform:translateX(-50%);
+  width:80vw;height:80vw;
+  background:radial-gradient(circle,rgba(92,107,74,0.07) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+/* ── Paper grain ── */
+#bg-grain{
+  position:fixed;inset:0;pointer-events:none;z-index:2;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:0.03;
+}
+
+#progress-track{position:fixed;top:0;left:0;width:100%;height:1px;background:rgba(92,107,74,0.12);z-index:999;}
+#progress-fill{height:100%;background:linear-gradient(90deg,var(--sage),var(--sage2));width:0%;transition:width .5s cubic-bezier(.4,0,.2,1);box-shadow:0 0 6px rgba(92,107,74,.35);}
+
+.page{position:relative;z-index:3;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+
+/* ── Header ── */
+.site-header{
+  width:100%;padding:56px 24px 44px;text-align:center;
+  border-bottom:1px solid var(--line);position:relative;
+  background:linear-gradient(180deg,rgba(250,247,242,.96) 0%,rgba(250,247,242,.88) 100%);
+  overflow:hidden;
+}
+.site-header::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:52px;height:1px;background:var(--sage);
+}
+
+/* Cloud-ruyi corner ornaments */
+.corner-ornament{position:absolute;opacity:.18;}
+.corner-ornament.tl{top:0;left:0;}
+.corner-ornament.tr{top:0;right:0;transform:scaleX(-1);}
+.corner-ornament.bl{bottom:0;left:0;transform:scaleY(-1);}
+.corner-ornament.br{bottom:0;right:0;transform:scale(-1);}
+
+.wordmark{font-family:'Cormorant Garamond',serif;font-size:10px;letter-spacing:.5em;color:var(--sage);text-transform:uppercase;margin-bottom:24px;}
+.main-title{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:clamp(36px,7vw,58px);color:var(--ink);line-height:1.1;letter-spacing:.02em;margin-bottom:16px;}
+.main-sub{font-size:11px;letter-spacing:.2em;color:var(--mist);font-weight:200;line-height:2;}
+.header-ornament{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px;}
+.h-line{width:44px;height:1px;background:var(--sage);opacity:.3;}
+.h-dot{width:4px;height:4px;background:var(--sage);transform:rotate(45deg);opacity:.45;}
+
+/* ── Quiz ── */
+#quiz-view{width:100%;display:block;}
+#result-view{width:100%;display:none;}
+.quiz-wrap{max-width:620px;margin:0 auto;padding:60px 28px 80px;}
+.quiz-wrap.enter{animation:rise .35s cubic-bezier(.22,1,.36,1) both;}
+@keyframes rise{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.q-meta{display:flex;align-items:flex-start;gap:16px;margin-bottom:38px;}
+.q-num{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:48px;font-weight:300;color:var(--sage);opacity:.28;line-height:1;min-width:40px;}
+.q-meta-right{flex:1;padding-top:10px;}
+.q-label{font-size:9px;letter-spacing:.42em;color:var(--mist);text-transform:uppercase;margin-bottom:8px;}
+.q-track{display:flex;gap:3px;}
+.q-dot{flex:1;height:1px;background:rgba(92,107,74,.15);transition:background .4s;}
+.q-dot.done{background:rgba(92,107,74,.45);}
+.q-dot.active{background:var(--sage);box-shadow:0 0 4px rgba(92,107,74,.4);}
+.question{font-size:17px;font-weight:300;line-height:2.1;color:var(--ink);margin-bottom:36px;letter-spacing:.06em;}
+.options{display:flex;flex-direction:column;gap:8px;}
+.opt{
+  position:relative;padding:17px 44px 17px 22px;
+  border:1px solid rgba(92,107,74,.2);
+  background:rgba(255,255,255,.62);
+  font-family:'Noto Serif TC',serif;font-size:13px;font-weight:300;color:#5A4E3A;
+  cursor:pointer;text-align:left;letter-spacing:.06em;line-height:1.75;
+  transition:all .22s ease;backdrop-filter:blur(6px);
+}
+.opt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(92,107,74,.06),transparent 60%);opacity:0;transition:opacity .22s;}
+.opt:hover{border-color:rgba(92,107,74,.42);background:rgba(255,255,255,.88);color:var(--ink2);transform:translateX(3px);}
+.opt:hover::before{opacity:1;}
+.opt.selected{border-color:var(--sage);background:rgba(255,255,255,.92);color:var(--ink);}
+.opt.selected::before{opacity:1;}
+.opt-dot{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;border:1px solid rgba(92,107,74,.35);transition:all .2s;}
+.opt.selected .opt-dot{background:var(--sage);border-color:var(--sage);box-shadow:0 0 5px rgba(92,107,74,.4);}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-top:44px;padding-top:28px;border-top:1px solid var(--line2);}
+.btn-back{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;letter-spacing:.15em;color:var(--mist);background:none;border:none;cursor:pointer;padding:6px 0;transition:color .2s;}
+.btn-back:hover{color:var(--ink2);}
+.btn-back.hidden{visibility:hidden;}
+.btn-next{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:#FAF7F2;background:var(--sage);border:none;cursor:pointer;padding:15px 40px;transition:all .25s;position:relative;overflow:hidden;}
+.btn-next::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.12);opacity:0;transition:opacity .2s;}
+.btn-next:hover::after{opacity:1;}
+.btn-next span{position:relative;z-index:1;}
+.btn-next:disabled{background:rgba(92,107,74,.2);color:var(--mist);cursor:not-allowed;}
+.btn-next:disabled::after{display:none;}
+
+/* ── Result ── */
+.result-hero{
+  width:100%;padding:72px 24px 60px;text-align:center;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(250,247,242,.95) 0%,rgba(250,247,242,.85) 100%);
+  animation:fadeIn .6s ease both;overflow:hidden;position:relative;
+}
+/* Large decorative Chinese character watermark */
+.hero-watermark{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  font-family:'Noto Serif TC',serif;
+  font-size:min(260px,38vw);
+  font-weight:400;color:var(--sage);
+  opacity:.03;line-height:1;
+  pointer-events:none;letter-spacing:-.05em;
+  white-space:nowrap;
+}
+
+.result-hero-deco{position:absolute;opacity:.1;}
+.result-hero-deco.l{left:0;top:50%;transform:translateY(-50%);}
+.result-hero-deco.r{right:0;top:50%;transform:translateY(-50%) scaleX(-1);}
+
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.result-eyebrow{font-size:9px;letter-spacing:.5em;color:var(--sage);text-transform:uppercase;margin-bottom:28px;opacity:.8;}
+.constitution-en{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:clamp(13px,2vw,15px);color:var(--sage);letter-spacing:.25em;margin-bottom:12px;opacity:.75;}
+.constitution-name{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:clamp(54px,11vw,88px);color:var(--ink);line-height:1;letter-spacing:.04em;margin-bottom:32px;}
+.result-divider{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 auto 32px;}
+.rd-line{width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--sage));opacity:.35;}
+.rd-line.r{transform:scaleX(-1);}
+.rd-diamond{width:5px;height:5px;background:var(--sage);transform:rotate(45deg);opacity:.5;}
+.result-desc{font-size:13px;color:var(--mist);line-height:2.3;max-width:500px;margin:0 auto;letter-spacing:.06em;font-weight:200;}
+
+.result-body{max-width:660px;margin:0 auto;padding:0 28px 80px;width:100%;}
+.r-section{
+  padding:44px 0;border-bottom:1px solid var(--line2);
+  animation:fadeIn .5s ease both;position:relative;
+}
+.r-section:last-of-type{border-bottom:none;}
+
+/* Section corner accent */
+.r-section::before{
+  content:'';position:absolute;top:44px;left:0;
+  width:18px;height:18px;
+  border-top:1px solid rgba(92,107,74,.3);
+  border-left:1px solid rgba(92,107,74,.3);
+}
+
+.r-label{font-size:9px;letter-spacing:.45em;color:var(--sage);text-transform:uppercase;margin-bottom:28px;opacity:.75;padding-left:24px;}
+
+/* ── Radar ── */
+.chart-area{display:flex;flex-direction:column;align-items:center;gap:28px;}
+@media(min-width:580px){
+  .chart-area{flex-direction:row;align-items:center;gap:36px;}
+  .chart-area canvas{flex-shrink:0;}
+  .chart-legend{flex:1;}
+}
+.chart-legend{width:100%;}
+.legend-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);}
+.legend-row:last-child{border-bottom:none;}
+.legend-row.top .legend-name{color:var(--ink);font-weight:400;}
+.legend-row.top .legend-bar-fill{background:linear-gradient(90deg,var(--sage),var(--sage2))!important;}
+.legend-dot{width:7px;height:7px;border-radius:50%;background:rgba(92,107,74,.25);flex-shrink:0;}
+.legend-row.top .legend-dot{background:var(--sage);}
+.legend-name{font-size:12px;color:var(--mist);letter-spacing:.08em;min-width:40px;}
+.legend-bar-wrap{flex:1;height:2px;background:rgba(92,107,74,.1);}
+.legend-bar-fill{height:100%;background:linear-gradient(90deg,rgba(92,107,74,.25),rgba(92,107,74,.5));width:0%;transition:width 1s cubic-bezier(.4,0,.2,1);}
+.legend-pts{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12px;color:var(--mist);min-width:22px;text-align:right;}
+.legend-row.top .legend-pts{color:var(--sage);}
+
+/* ── Avoid cards ── */
+.avoid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
+.avoid-card{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:16px 12px;
+  border:1px solid rgba(92,107,74,.18);
+  background:rgba(255,255,255,.5);
+  text-align:center;transition:all .22s;
+  position:relative;overflow:hidden;
+}
+/* Mini 回紋 corner on card */
+.avoid-card::before{
+  content:'';position:absolute;top:0;left:0;
+  width:12px;height:12px;
+  border-top:1px solid rgba(92,107,74,.25);
+  border-left:1px solid rgba(92,107,74,.25);
+}
+.avoid-card::after{
+  content:'';position:absolute;bottom:0;right:0;
+  width:12px;height:12px;
+  border-bottom:1px solid rgba(92,107,74,.25);
+  border-right:1px solid rgba(92,107,74,.25);
+}
+.avoid-card:hover{border-color:rgba(92,107,74,.45);background:rgba(255,255,255,.88);transform:translateY(-2px);}
+.avoid-icon{width:36px;height:36px;opacity:.7;}
+.avoid-label{font-size:11px;color:#5A6B4A;letter-spacing:.06em;line-height:1.5;}
+
+/* ── Tip ── */
+.tip-card{
+  padding:28px 30px;border:1px solid var(--line);
+  background:rgba(92,107,74,.04);position:relative;overflow:hidden;
+}
+.tip-card::before{
+  content:'"';position:absolute;top:8px;left:18px;
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-size:64px;
+  color:var(--sage);opacity:.1;line-height:1;
+}
+/* Corner 回紋 on tip card */
+.tip-card::after{
+  content:'';position:absolute;bottom:0;right:0;
+  width:32px;height:32px;
+  border-bottom:1px solid rgba(92,107,74,.2);
+  border-right:1px solid rgba(92,107,74,.2);
+}
+.tip-card p{font-size:13px;color:var(--mist);line-height:2.3;letter-spacing:.06em;font-weight:200;position:relative;}
+
+.restart-btn{display:block;margin:52px auto 0;width:fit-content;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;letter-spacing:.3em;color:var(--mist);background:none;border:1px solid rgba(92,107,74,.28);cursor:pointer;padding:14px 34px;transition:all .25s;}
+.restart-btn:hover{color:var(--ink2);border-color:rgba(92,107,74,.6);background:rgba(92,107,74,.05);}
+
+@media(max-width:480px){
+  .quiz-wrap,.result-body{padding-left:20px;padding-right:20px;}
+  .question{font-size:15px;}
+  .opt{padding:15px 40px 15px 18px;}
+  .avoid-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div id="bg-glow"></div>
+
+<!-- Chinese 回紋 + 雲紋 + 如意紋 tiled SVG pattern -->
+<svg id="bg-pattern" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 回紋 (key fret meander) tile 40×40 -->
+    <pattern id="hui" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="none"/>
+      <!-- outer frame -->
+      <rect x="1" y="1" width="38" height="38" fill="none" stroke="#5C6B4A" stroke-width="0.6"/>
+      <!-- inner spiral: classic 回 form -->
+      <rect x="7" y="7" width="26" height="26" fill="none" stroke="#5C6B4A" stroke-width="0.5"/>
+      <rect x="13" y="13" width="14" height="14" fill="none" stroke="#5C6B4A" stroke-width="0.5"/>
+      <rect x="17" y="17" width="6" height="6" fill="none" stroke="#5C6B4A" stroke-width="0.5"/>
+      <!-- connecting lines -->
+      <line x1="1"  y1="20" x2="7"  y2="20" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="33" y1="20" x2="39" y2="20" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="20" y1="1"  x2="20" y2="7"  stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="20" y1="33" x2="20" y2="39" stroke="#5C6B4A" stroke-width="0.5"/>
+    </pattern>
+
+    <!-- 雲紋 (cloud scroll) tile 80×40 -->
+    <pattern id="yun" x="0" y="0" width="80" height="40" patternUnits="userSpaceOnUse">
+      <rect width="80" height="40" fill="none"/>
+      <!-- left cloud scroll -->
+      <path d="M5 20 Q5 8 16 8 Q22 8 24 14 Q26 8 32 8 Q44 8 44 20 Q44 32 32 32 Q26 32 24 26 Q22 32 16 32 Q5 32 5 20Z"
+            fill="none" stroke="#5C6B4A" stroke-width="0.6"/>
+      <!-- right cloud scroll (offset) -->
+      <path d="M45 20 Q45 8 56 8 Q62 8 64 14 Q66 8 72 8 Q84 8 84 20 Q84 32 72 32 Q66 32 64 26 Q62 32 56 32 Q45 32 45 20Z"
+            fill="none" stroke="#5C6B4A" stroke-width="0.6" opacity="0.6"/>
+    </pattern>
+
+    <!-- 如意紋 (ruyi) tile 60×60 -->
+    <pattern id="ruyi" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect width="60" height="60" fill="none"/>
+      <!-- center ruyi head -->
+      <path d="M30 12 Q36 8 38 14 Q42 10 42 16 Q46 14 44 20 Q42 26 36 24 Q34 30 30 30 Q26 30 24 24 Q18 26 16 20 Q14 14 18 16 Q18 10 22 14 Q24 8 30 12Z"
+            fill="none" stroke="#5C6B4A" stroke-width="0.55"/>
+      <!-- stem -->
+      <path d="M30 30 Q28 40 26 48 Q30 52 34 48 Q32 40 30 30" fill="none" stroke="#5C6B4A" stroke-width="0.55"/>
+      <!-- small dots at corners -->
+      <circle cx="10" cy="10" r="1.2" fill="#5C6B4A" opacity=".4"/>
+      <circle cx="50" cy="10" r="1.2" fill="#5C6B4A" opacity=".4"/>
+      <circle cx="10" cy="50" r="1.2" fill="#5C6B4A" opacity=".4"/>
+      <circle cx="50" cy="50" r="1.2" fill="#5C6B4A" opacity=".4"/>
+    </pattern>
+
+    <!-- 盤長紋 (endless knot simplified) tile 48×48 -->
+    <pattern id="panzhang" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="48" height="48" fill="none"/>
+      <rect x="4"  y="4"  width="40" height="40" fill="none" stroke="#5C6B4A" stroke-width="0.5"/>
+      <rect x="10" y="10" width="28" height="28" fill="none" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="4"  y1="16" x2="10" y2="16" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="38" y1="16" x2="44" y2="16" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="4"  y1="32" x2="10" y2="32" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="38" y1="32" x2="44" y2="32" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="16" y1="4"  x2="16" y2="10" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="32" y1="4"  x2="32" y2="10" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="16" y1="38" x2="16" y2="44" stroke="#5C6B4A" stroke-width="0.5"/>
+      <line x1="32" y1="38" x2="32" y2="44" stroke="#5C6B4A" stroke-width="0.5"/>
+      <!-- inner cross connectors -->
+      <line x1="10" y1="24" x2="38" y2="24" stroke="#5C6B4A" stroke-width="0.4" opacity=".5"/>
+      <line x1="24" y1="10" x2="24" y2="38" stroke="#5C6B4A" stroke-width="0.4" opacity=".5"/>
+    </pattern>
+  </defs>
+
+  <!-- Layer 1: 回紋 very faint base -->
+  <rect width="100%" height="100%" fill="url(#hui)" opacity="0.38"/>
+  <!-- Layer 2: large 雲紋 overlay shifted -->
+  <rect width="100%" height="100%" fill="url(#yun)" opacity="0.28" transform="translate(20,15)"/>
+  <!-- Layer 3: 如意紋 sparse overlay -->
+  <rect width="100%" height="100%" fill="url(#ruyi)" opacity="0.22" transform="translate(10,8)"/>
+</svg>
+
+<div id="bg-grain"></div>
+<div id="progress-track"><div id="progress-fill"></div></div>
+
+<div class="page">
+
+<!-- Header -->
+<header class="site-header">
+  <!-- Corner ruyi ornaments -->
+  <svg class="corner-ornament tl" width="90" height="90" viewBox="0 0 90 90" fill="none">
+    <!-- 回紋 corner spiral -->
+    <rect x="2"  y="2"  width="86" height="86" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+    <rect x="10" y="10" width="30" height="30" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+    <rect x="16" y="16" width="18" height="18" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+    <rect x="22" y="22" width="6"  height="6"  stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+    <line x1="2" y1="25" x2="10" y2="25" stroke="#5C6B4A" stroke-width="0.6"/>
+    <line x1="25" y1="2" x2="25" y2="10" stroke="#5C6B4A" stroke-width="0.6"/>
+    <!-- ruyi head -->
+    <path d="M55 20 Q60 14 66 18 Q70 12 74 18 Q80 16 78 24 Q76 30 68 28 Q66 34 60 32 Q54 30 55 24 Q50 22 55 20Z" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+    <line x1="60" y1="32" x2="58" y2="44" stroke="#5C6B4A" stroke-width="0.7"/>
+    <!-- cloud -->
+    <path d="M42 65 Q42 56 50 56 Q54 56 55 60 Q56 55 60 55 Q68 55 68 63 Q68 71 60 71 Q56 71 55 67 Q54 71 50 71 Q42 71 42 65Z" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+  </svg>
+  <svg class="corner-ornament tr" width="90" height="90" viewBox="0 0 90 90" fill="none">
+    <rect x="2"  y="2"  width="86" height="86" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+    <rect x="10" y="10" width="30" height="30" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+    <rect x="16" y="16" width="18" height="18" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+    <rect x="22" y="22" width="6"  height="6"  stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+    <line x1="2" y1="25" x2="10" y2="25" stroke="#5C6B4A" stroke-width="0.6"/>
+    <line x1="25" y1="2" x2="25" y2="10" stroke="#5C6B4A" stroke-width="0.6"/>
+    <path d="M55 20 Q60 14 66 18 Q70 12 74 18 Q80 16 78 24 Q76 30 68 28 Q66 34 60 32 Q54 30 55 24 Q50 22 55 20Z" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+    <line x1="60" y1="32" x2="58" y2="44" stroke="#5C6B4A" stroke-width="0.7"/>
+    <path d="M42 65 Q42 56 50 56 Q54 56 55 60 Q56 55 60 55 Q68 55 68 63 Q68 71 60 71 Q56 71 55 67 Q54 71 50 71 Q42 71 42 65Z" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+  </svg>
+
+  <div class="wordmark">粒粒本草 &nbsp;·&nbsp; Lili Herbals</div>
+  <h1 class="main-title">體質辨識測評</h1>
+  <p class="main-sub">依中醫體質理論 &nbsp;·&nbsp; 探尋您的體質傾向與調養方向</p>
+  <div class="header-ornament">
+    <div class="h-line"></div>
+    <!-- mini ruyi symbol -->
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" opacity=".5">
+      <path d="M8 3 Q10 1 11 3 Q13 1 13 4 Q13 6 11 6 Q10 8 8 8 Q6 8 5 6 Q3 6 3 4 Q3 1 5 3 Q6 1 8 3Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      <line x1="8" y1="8" x2="7" y2="13" stroke="#5C6B4A" stroke-width="0.8"/>
+    </svg>
+    <div class="h-line"></div>
+  </div>
+</header>
+
+<!-- Quiz -->
+<div id="quiz-view">
+  <div class="quiz-wrap" id="quiz-inner">
+    <div class="q-meta">
+      <div class="q-num" id="q-num">01</div>
+      <div class="q-meta-right">
+        <div class="q-label">Question</div>
+        <div class="q-track" id="q-track"></div>
+      </div>
+    </div>
+    <div class="question" id="q-text"></div>
+    <div class="options" id="q-options"></div>
+    <div class="nav">
+      <button class="btn-back hidden" id="btn-back" onclick="goBack()">← 返回</button>
+      <button class="btn-next" id="btn-next" disabled onclick="goNext()"><span id="btn-label">繼續</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="result-view">
+  <div class="result-hero">
+    <div class="hero-watermark" id="hero-watermark"></div>
+    <!-- Side botanical + cloud decorations -->
+    <svg class="result-hero-deco l" width="100" height="240" viewBox="0 0 100 240" fill="none">
+      <path d="M80 220 Q20 180 40 110 Q60 40 80 20" stroke="#5C6B4A" stroke-width="1.2" fill="none"/>
+      <path d="M65 170 Q30 150 35 118" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      <path d="M70 130 Q38 112 48 86" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      <ellipse cx="35" cy="116" rx="10" ry="5" transform="rotate(-18 35 116)" fill="#5C6B4A" opacity=".55"/>
+      <ellipse cx="48" cy="84" rx="9" ry="4" transform="rotate(-28 48 84)" fill="#5C6B4A" opacity=".45"/>
+      <ellipse cx="65" cy="168" rx="11" ry="5" transform="rotate(-8 65 168)" fill="#5C6B4A" opacity=".38"/>
+      <!-- cloud motif -->
+      <path d="M10 60 Q10 50 18 50 Q21 50 22 53 Q23 49 27 49 Q35 49 35 58 Q35 67 27 67 Q23 67 22 64 Q21 67 18 67 Q10 67 10 60Z" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+      <!-- 回紋 mini -->
+      <rect x="5" y="90" width="16" height="16" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+      <rect x="8" y="93" width="10" height="10" stroke="#5C6B4A" stroke-width="0.5" fill="none"/>
+      <rect x="11" y="96" width="4" height="4" stroke="#5C6B4A" stroke-width="0.5" fill="none"/>
+    </svg>
+    <svg class="result-hero-deco r" width="100" height="240" viewBox="0 0 100 240" fill="none">
+      <path d="M80 220 Q20 180 40 110 Q60 40 80 20" stroke="#5C6B4A" stroke-width="1.2" fill="none"/>
+      <path d="M65 170 Q30 150 35 118" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      <path d="M70 130 Q38 112 48 86" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      <ellipse cx="35" cy="116" rx="10" ry="5" transform="rotate(-18 35 116)" fill="#5C6B4A" opacity=".55"/>
+      <ellipse cx="48" cy="84" rx="9" ry="4" transform="rotate(-28 48 84)" fill="#5C6B4A" opacity=".45"/>
+      <ellipse cx="65" cy="168" rx="11" ry="5" transform="rotate(-8 65 168)" fill="#5C6B4A" opacity=".38"/>
+      <path d="M10 60 Q10 50 18 50 Q21 50 22 53 Q23 49 27 49 Q35 49 35 58 Q35 67 27 67 Q23 67 22 64 Q21 67 18 67 Q10 67 10 60Z" stroke="#5C6B4A" stroke-width="0.7" fill="none"/>
+      <rect x="5" y="90" width="16" height="16" stroke="#5C6B4A" stroke-width="0.6" fill="none"/>
+      <rect x="8" y="93" width="10" height="10" stroke="#5C6B4A" stroke-width="0.5" fill="none"/>
+      <rect x="11" y="96" width="4" height="4" stroke="#5C6B4A" stroke-width="0.5" fill="none"/>
+    </svg>
+
+    <div class="result-eyebrow">Your Constitution &nbsp;·&nbsp; 體質結果</div>
+    <div class="constitution-en" id="r-en"></div>
+    <div class="constitution-name" id="r-name"></div>
+    <div class="result-divider">
+      <div class="rd-line"></div>
+      <!-- ruyi mini divider -->
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" opacity=".5">
+        <path d="M11 4 Q13 2 14 4 Q16 2 16 5 Q16 7 14 7 Q13 9 11 9 Q9 9 8 7 Q6 7 6 5 Q6 2 8 4 Q9 2 11 4Z" stroke="#5C6B4A" stroke-width="0.9" fill="none"/>
+        <line x1="11" y1="9" x2="10" y2="16" stroke="#5C6B4A" stroke-width="0.9"/>
+        <path d="M7 17 Q10 15 13 17" stroke="#5C6B4A" stroke-width="0.8" fill="none"/>
+      </svg>
+      <div class="rd-line r"></div>
+    </div>
+    <div class="result-desc" id="r-desc"></div>
+  </div>
+
+  <div class="result-body">
+    <div class="r-section" style="animation-delay:.1s">
+      <div class="r-label">體質分佈 &nbsp;·&nbsp; Distribution</div>
+      <div class="chart-area">
+        <canvas id="radar-canvas" width="260" height="260"></canvas>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+    </div>
+    <div class="r-section" style="animation-delay:.2s">
+      <div class="r-label">建議迴避 &nbsp;·&nbsp; Ingredients to Avoid</div>
+      <div class="avoid-grid" id="avoid-grid"></div>
+    </div>
+    <div class="r-section" style="animation-delay:.3s">
+      <div class="r-label">調養提醒 &nbsp;·&nbsp; Wellness Note</div>
+      <div class="tip-card"><p id="r-tip"></p></div>
+    </div>
+    <button class="restart-btn" onclick="restart()">重新測評</button>
+  </div>
+</div>
+</div><!-- .page -->
+
+<script>
+const AVOID_ICONS={
+  "生冷冰品":`<svg viewBox="0 0 36 36" fill="none"><polygon points="18,3 21,14 32,14 23,21 26,32 18,25 10,32 13,21 4,14 15,14" stroke="#5C6B4A" stroke-width="1.2" stroke-linejoin="round"/><circle cx="18" cy="18" r="3" fill="#5C6B4A" opacity=".3"/></svg>`,
+  "冷飲冰品":`<svg viewBox="0 0 36 36" fill="none"><rect x="10" y="8" width="16" height="20" rx="3" stroke="#5C6B4A" stroke-width="1.2"/><path d="M14 8 L12 4 M18 8 L18 4 M22 8 L24 4" stroke="#5C6B4A" stroke-width="1"/><path d="M10 16 L26 16" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "辛辣食物（辣椒、花椒）":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 28 Q12 22 12 16 Q12 8 18 6 Q24 8 24 16 Q24 22 18 28Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M18 6 Q22 2 26 4" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M15 14 Q18 12 21 14" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "燥熱食材（薑、肉桂、荔枝）":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 30 Q8 22 10 14 Q12 6 18 8 Q24 6 26 14 Q28 22 18 30Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M14 16 Q18 13 22 16" stroke="#5C6B4A" stroke-width="0.8"/><path d="M15 20 Q18 18 21 20" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "酒類":`<svg viewBox="0 0 36 36" fill="none"><path d="M12 6 L24 6 L22 18 Q22 26 18 28 Q14 26 14 18Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M15 28 L21 28" stroke="#5C6B4A" stroke-width="1.2"/><path d="M12 11 L24 11" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "烈酒、過量咖啡":`<svg viewBox="0 0 36 36" fill="none"><path d="M10 10 L26 10 L23 26 L13 26Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M26 14 Q31 14 31 18 Q31 22 26 22" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M13 30 L23 30" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "甜食、含糖飲料":`<svg viewBox="0 0 36 36" fill="none"><rect x="11" y="16" width="14" height="12" rx="2" stroke="#5C6B4A" stroke-width="1.2"/><path d="M14 16 Q14 10 18 10 Q22 10 22 16" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M15 22 L21 22" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "甜食蜂蜜大量":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 6 L28 12 L28 24 L18 30 L8 24 L8 12Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M13 12 L23 12 M11 18 L25 18 M13 24 L23 24" stroke="#5C6B4A" stroke-width="0.7" opacity=".5"/><circle cx="18" cy="18" r="3" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "油膩油炸食品":`<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="22" rx="11" ry="6" stroke="#5C6B4A" stroke-width="1.2"/><path d="M12 22 Q12 12 18 10 Q24 12 24 22" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M16 8 Q18 4 20 8" stroke="#5C6B4A" stroke-width="1" fill="none"/></svg>`,
+  "燒烤油炸食物":`<svg viewBox="0 0 36 36" fill="none"><path d="M10 20 Q10 12 18 10 Q26 12 26 20" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M8 22 L28 22" stroke="#5C6B4A" stroke-width="1.2"/><path d="M14 22 L14 28 M22 22 L22 28" stroke="#5C6B4A" stroke-width="1.2"/><path d="M11 28 L25 28" stroke="#5C6B4A" stroke-width="1.2"/></svg>`,
+  "苦寒食材（黃連、苦瓜）":`<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="18" rx="7" ry="11" stroke="#5C6B4A" stroke-width="1.2"/><path d="M11 18 L25 18" stroke="#5C6B4A" stroke-width="0.8"/><path d="M12 13 Q18 8 24 13" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M12 23 Q18 28 24 23" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M18 6 L18 3" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "薄荷、菊花過量":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="6" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 8 Q22 13 18 18 Q14 13 18 8Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M28 18 Q23 22 18 18 Q23 14 28 18Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M18 28 Q14 23 18 18 Q22 23 18 28Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M8 18 Q13 14 18 18 Q13 22 8 18Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/></svg>`,
+  "薄荷、菊花、綠茶等寒性食材":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="6" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 8 Q22 13 18 18 Q14 13 18 8Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M28 18 Q23 22 18 18 Q23 14 28 18Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M18 28 Q14 23 18 18 Q22 23 18 28Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/><path d="M8 18 Q13 14 18 18 Q13 22 8 18Z" stroke="#5C6B4A" stroke-width="0.8" fill="none"/></svg>`,
+  "過度補益藥材":`<svg viewBox="0 0 36 36" fill="none"><rect x="13" y="8" width="10" height="20" rx="5" stroke="#5C6B4A" stroke-width="1.2"/><path d="M13 18 L23 18" stroke="#5C6B4A" stroke-width="0.8"/><path d="M18 4 L18 8 M18 28 L18 32" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "過度溫補藥材":`<svg viewBox="0 0 36 36" fill="none"><rect x="13" y="8" width="10" height="20" rx="5" stroke="#5C6B4A" stroke-width="1.2"/><path d="M13 18 L23 18" stroke="#5C6B4A" stroke-width="0.8"/><path d="M18 4 L18 8 M18 28 L18 32" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "過度進補藥材":`<svg viewBox="0 0 36 36" fill="none"><rect x="13" y="8" width="10" height="20" rx="5" stroke="#5C6B4A" stroke-width="1.2"/><path d="M13 18 L23 18" stroke="#5C6B4A" stroke-width="0.8"/><path d="M18 4 L18 8 M18 28 L18 32" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "久坐不動":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="9" r="4" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 13 L18 22" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 18 L12 22 M18 18 L24 22" stroke="#5C6B4A" stroke-width="1.2"/><path d="M12 22 L10 28 M18 22 L18 28" stroke="#5C6B4A" stroke-width="1.2"/><path d="M8 28 L28 28" stroke="#5C6B4A" stroke-width="0.8"/></svg>`,
+  "劇烈運動耗氣":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="8" r="3.5" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 12 L14 22 L20 22 L16 30" stroke="#5C6B4A" stroke-width="1.2" stroke-linejoin="round" fill="none"/><path d="M18 12 L22 18" stroke="#5C6B4A" stroke-width="1.2" fill="none"/></svg>`,
+  "咖啡因過量":`<svg viewBox="0 0 36 36" fill="none"><path d="M10 14 L26 14 L23 26 L13 26Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M26 17 Q31 17 31 21 Q31 25 26 25" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M14 10 Q14 7 16 7 Q16 4 18 4 Q20 4 20 7 Q22 7 22 10" stroke="#5C6B4A" stroke-width="0.9" fill="none"/></svg>`,
+  "長期壓抑情緒":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="12" stroke="#5C6B4A" stroke-width="1.2"/><path d="M13 22 Q18 20 23 22" stroke="#5C6B4A" stroke-width="1" fill="none"/><circle cx="14" cy="16" r="1.5" fill="#5C6B4A" opacity=".6"/><circle cx="22" cy="16" r="1.5" fill="#5C6B4A" opacity=".6"/></svg>`,
+  "熬夜":`<svg viewBox="0 0 36 36" fill="none"><path d="M22 8 Q28 12 28 20 Q28 28 20 30 Q12 30 9 24 Q18 26 22 20 Q26 14 22 8Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M24 6 L26 4 M27 10 L30 9 M28 14 L31 14" stroke="#5C6B4A" stroke-width="0.9"/></svg>`,
+  "過量收澀食材（烏梅）":`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="20" r="9" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 10 Q22 6 18 4 Q14 6 18 10" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M14 17 Q18 14 22 17 M14 21 Q18 24 22 21" stroke="#5C6B4A" stroke-width="0.8" fill="none"/></svg>`,
+  "羊肉、荔枝等溫熱食材":`<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="20" rx="10" ry="8" stroke="#5C6B4A" stroke-width="1.2"/><circle cx="18" cy="12" r="5" stroke="#5C6B4A" stroke-width="1.2"/><path d="M13 28 L11 33 M23 28 L25 33" stroke="#5C6B4A" stroke-width="1.2"/><path d="M14 10 Q12 6 14 5 M22 10 Q24 6 22 5" stroke="#5C6B4A" stroke-width="1" fill="none"/></svg>`,
+  "苦瓜、白蘿蔔大量":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 8 Q24 10 24 20 Q24 28 18 30 Q12 28 12 20 Q12 10 18 8Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M14 6 Q16 3 18 6 M18 6 Q20 3 22 6" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M14 16 Q18 14 22 16 M14 22 Q18 20 22 22" stroke="#5C6B4A" stroke-width="0.7" opacity=".6"/></svg>`,
+  "馬齒莧、蒲公英":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 28 L18 10" stroke="#5C6B4A" stroke-width="1.2"/><path d="M18 16 Q12 12 10 8" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M18 16 Q24 12 26 8" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M18 22 Q13 20 11 16" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M18 22 Q23 20 25 16" stroke="#5C6B4A" stroke-width="1" fill="none"/><ellipse cx="10" cy="7" rx="3" ry="2" transform="rotate(-20 10 7)" fill="#5C6B4A" opacity=".5"/><ellipse cx="26" cy="7" rx="3" ry="2" transform="rotate(20 26 7)" fill="#5C6B4A" opacity=".5"/></svg>`,
+  "糯米類食品":`<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="22" rx="10" ry="7" stroke="#5C6B4A" stroke-width="1.2"/><path d="M12 22 Q14 14 18 12 Q22 14 24 22" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M18 12 L18 8 M15 9 L18 8 L21 9" stroke="#5C6B4A" stroke-width="1"/></svg>`,
+  "過量生冷蔬果":`<svg viewBox="0 0 36 36" fill="none"><path d="M18 28 Q10 24 10 16 Q10 8 18 6 Q26 8 26 16 Q26 24 18 28Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M18 6 Q24 2 26 6" stroke="#5C6B4A" stroke-width="1" fill="none"/><path d="M14 14 Q18 11 22 14 M14 20 Q18 17 22 20" stroke="#5C6B4A" stroke-width="0.7"/></svg>`,
+  "大量薑桂等燥熱食材":`<svg viewBox="0 0 36 36" fill="none"><path d="M12 28 Q8 20 12 12 Q16 6 18 8 Q14 14 16 20 Q18 26 18 28Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M18 28 Q18 22 22 16 Q26 10 24 8 Q26 12 28 20 Q28 26 24 28Z" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M12 28 L24 28" stroke="#5C6B4A" stroke-width="1.2"/></svg>`,
+  "過度寒涼食材":`<svg viewBox="0 0 36 36" fill="none"><polygon points="18,4 21,14 32,14 23,21 26,32 18,25 10,32 13,21 4,14 15,14" stroke="#5C6B4A" stroke-width="1.2" stroke-linejoin="round" fill="none"/></svg>`,
+  "啤酒、冷飲冰品":`<svg viewBox="0 0 36 36" fill="none"><rect x="11" y="10" width="14" height="18" rx="2" stroke="#5C6B4A" stroke-width="1.2"/><path d="M25 14 L30 14 L30 22 L25 22" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><path d="M11 16 L25 16" stroke="#5C6B4A" stroke-width="0.8"/><path d="M14 8 Q15 5 16 8 M20 8 Q21 5 22 8" stroke="#5C6B4A" stroke-width="0.9"/></svg>`,
+};
+const DEFAULT_ICON=`<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="12" stroke="#5C6B4A" stroke-width="1.2"/><path d="M14 13 Q18 10 22 13 M18 18 L18 24" stroke="#5C6B4A" stroke-width="1.2" fill="none"/><circle cx="18" cy="27" r="1.2" fill="#5C6B4A"/></svg>`;
+function getIcon(l){return AVOID_ICONS[l]||DEFAULT_ICON;}
+
+const QUESTIONS=[
+  {id:"q1",text:"您平時說話的聲音或氣力感覺如何？",options:[
+    {label:"聲音洪亮，說話有力",scores:{平和:2}},
+    {label:"說話容易疲乏、聲音偏低弱",scores:{氣虛:2}},
+    {label:"聲音還好，但有時感到胸悶憋氣",scores:{氣鬱:2}},
+    {label:"偶爾喉嚨有痰、聲音較渾濁",scores:{痰濕:2}},
+  ]},
+  {id:"q2",text:"您平時的精力與體力狀況？",options:[
+    {label:"精力充沛，很少感到累",scores:{平和:2}},
+    {label:"容易疲乏，稍微活動就累",scores:{氣虛:2}},
+    {label:"體力尚可，但怕冷、四肢偏涼",scores:{陽虛:2}},
+    {label:"午後常感困倦，身體有些沉重",scores:{痰濕:1,濕熱:1}},
+  ]},
+  {id:"q3",text:"您平時對溫度的感受？",options:[
+    {label:"冷熱適應良好，不特別敏感",scores:{平和:2}},
+    {label:"手腳冰冷，特別怕冷",scores:{陽虛:3}},
+    {label:"手心腳心常有發熱感",scores:{陰虛:3}},
+    {label:"上半身容易燥熱出汗",scores:{濕熱:2}},
+  ]},
+  {id:"q4",text:"您的皮膚狀況如何？",options:[
+    {label:"光澤細膩，不易出問題",scores:{平和:2}},
+    {label:"偏乾燥，有時有脫屑或細紋",scores:{陰虛:2,血瘀:1}},
+    {label:"毛孔粗大，容易出油或長痘",scores:{濕熱:2,痰濕:1}},
+    {label:"膚色偏暗沉，容易有斑或瘀青",scores:{血瘀:3}},
+  ]},
+  {id:"q5",text:"您的睡眠品質如何？",options:[
+    {label:"睡得好，醒來有精神",scores:{平和:2}},
+    {label:"不容易入睡，或容易驚醒",scores:{氣鬱:2,陰虛:1}},
+    {label:"淺眠多夢，時常感覺沒睡飽",scores:{陰虛:2,血瘀:1}},
+    {label:"很愛睡，睡眠沉重、不清爽",scores:{痰濕:3}},
+  ]},
+  {id:"q6",text:"您對壓力或情緒的反應？",options:[
+    {label:"情緒穩定，壓力適應良好",scores:{平和:2}},
+    {label:"容易焦慮、擔心，或鬱悶嘆氣",scores:{氣鬱:3}},
+    {label:"容易煩躁、心情起伏大",scores:{陰虛:1,濕熱:1}},
+    {label:"情緒較為低落，思慮過多",scores:{氣鬱:2,氣虛:1}},
+  ]},
+  {id:"q7",text:"您的消化與大便狀況？",options:[
+    {label:"消化正常，大便成形規律",scores:{平和:2}},
+    {label:"容易腹脹、消化不良",scores:{氣虛:1,痰濕:1,氣鬱:1}},
+    {label:"大便黏膩、不成形，或偏稀",scores:{痰濕:3}},
+    {label:"大便偏乾燥或便秘",scores:{陰虛:2,血瘀:1}},
+  ]},
+  {id:"q8",text:"您平時的口乾或口渴感受？",options:[
+    {label:"正常，不特別口渴",scores:{平和:2}},
+    {label:"常常口乾，喜歡喝冷飲",scores:{陰虛:2,濕熱:1}},
+    {label:"喜歡喝熱飲，不喜冷",scores:{陽虛:2}},
+    {label:"口中有黏膩感或異味",scores:{痰濕:2,濕熱:1}},
+  ]},
+  {id:"q9",text:"您的生理期狀況（男性或非此情況請選最後一項）",options:[
+    {label:"週期規律，顏色正常",scores:{平和:2}},
+    {label:"經量少、顏色淡，容易疲乏",scores:{氣虛:2,陽虛:1}},
+    {label:"有血塊、痛經明顯，顏色深紫",scores:{血瘀:3}},
+    {label:"此題略過",scores:{}},
+  ]},
+  {id:"q10",text:"以下哪種描述和您最相符？",options:[
+    {label:"我身體偏虛，容易感冒，體力不太好",scores:{氣虛:2}},
+    {label:"我容易水腫、身體沉重、濕氣重",scores:{痰濕:3}},
+    {label:"我怕熱、常口渴，皮膚容易出問題",scores:{陰虛:1,濕熱:2}},
+    {label:"我氣色暗沉、循環不好、容易有瘀",scores:{血瘀:3}},
+  ]},
+];
+
+const CONSTITUTIONS={
+  平和:{name:"平和質",en:"Balanced Constitution",watermark:"平",
+    desc:"您的體質屬於最理想的平和質。陰陽氣血調和，臟腑功能正常，精力充沛，面色紅潤。平時注重飲食均衡、作息規律即可維持良好狀態，無需過度進補。",
+    avoid:["過度寒涼食材","大量薑桂等燥熱食材","過度補益藥材"],
+    tip:"平和質最重要的是維持而非補益，保持飲食多樣化、七分飽即可。過度進補反而可能打破平衡，日常以清淡均衡為原則。"},
+  氣虛:{name:"氣虛質",en:"Qi-Deficient Constitution",watermark:"氣",
+    desc:"您的體質偏向氣虛質。脾肺之氣不足，容易疲乏、氣短、聲音低弱，免疫力較弱，容易感冒。平時需注重補氣健脾，飲食規律，避免過勞耗氣。",
+    avoid:["生冷冰品","苦寒食材（黃連、苦瓜）","薄荷、菊花過量","劇烈運動耗氣"],
+    tip:"氣虛者飲品宜溫熱，避免空腹大量飲用。建議飯後30分鐘飲用，有助脾胃吸收。充足睡眠對氣虛質尤為重要，勿熬夜耗氣。"},
+  陽虛:{name:"陽虛質",en:"Yang-Deficient Constitution",watermark:"陽",
+    desc:"您的體質偏向陽虛質。陽氣不足，畏寒怕冷，手腳冰涼，精神不振。腸胃偏寒，容易腹瀉或大便偏軟。平時需溫補陽氣，注意保暖，避免一切寒涼。",
+    avoid:["薄荷、菊花、綠茶等寒性食材","冷飲冰品","苦瓜、白蘿蔔大量","馬齒莧、蒲公英"],
+    tip:"陽虛者飲品務必溫熱，切勿等涼透再喝。尤其冬季或生理期前後更應加強溫養。建議多曬太陽、適度有氧運動以升陽氣。"},
+  陰虛:{name:"陰虛質",en:"Yin-Deficient Constitution",watermark:"陰",
+    desc:"您的體質偏向陰虛質。體內陰液不足，容易口乾、手心腳心發熱、潮熱盜汗，皮膚偏乾，情緒容易煩躁失眠。需養陰滋潤，避免燥熱食材。",
+    avoid:["燥熱食材（薑、肉桂、荔枝）","辛辣食物（辣椒、花椒）","烈酒、過量咖啡","過度溫補藥材","熬夜"],
+    tip:"陰虛者適合飲用微涼或室溫飲品，不必強求熱飲。晚間以養陰食材調養，有助改善盜汗與睡眠。早睡是陰虛質最重要的生活調整。"},
+  痰濕:{name:"痰濕質",en:"Phlegm-Dampness Constitution",watermark:"濕",
+    desc:"您的體質偏向痰濕質。水濕代謝不良，容易水腫、身體沉重、腹部肥胖，皮膚出油，大便黏膩，精神困倦。需健脾化濕，飲食清淡，多活動身體。",
+    avoid:["甜食、含糖飲料","油膩油炸食品","啤酒、冷飲冰品","糯米類食品","過量生冷蔬果"],
+    tip:"痰濕質建議飯前30分鐘飲用祛濕茶效果最佳。搭配每天30分鐘步行或有氧運動可加速化濕排水。飲食減少精緻糖與澱粉是根本調整。"},
+  濕熱:{name:"濕熱質",en:"Damp-Heat Constitution",watermark:"熱",
+    desc:"您的體質偏向濕熱質。體內濕熱蘊結，容易長痘、油光滿面，口苦口臭，大便黏膩有臭味。情緒偏急躁，容易口乾口渴。需清熱利濕，飲食以清淡為主。",
+    avoid:["辛辣食物（辣椒、花椒）","燒烤油炸食物","甜食蜂蜜大量","酒類","羊肉、荔枝等溫熱食材"],
+    tip:"濕熱質宜飲微涼清熱飲品，早上空腹或飯前效果較好。皮膚問題明顯時需同步從飲食源頭減少甜食與油炸，外在調理才會持久。"},
+  血瘀:{name:"血瘀質",en:"Blood-Stasis Constitution",watermark:"瘀",
+    desc:"您的體質偏向血瘀質。血液循環不暢，面色暗沉或有色斑，身體常有固定刺痛感，舌色偏紫暗。女性常見痛經、血塊明顯。需活血化瘀，促進循環。",
+    avoid:["過量收澀食材（烏梅）","冷飲冰品","油膩油炸食品","久坐不動"],
+    tip:"血瘀質最需要動起來！每天30分鐘有氧運動是最有效的活血方式。女性在生理期可暫停活血較強的食材，改以玫瑰花茶輕調即可。"},
+  氣鬱:{name:"氣鬱質",en:"Qi-Stagnation Constitution",watermark:"鬱",
+    desc:"您的體質偏向氣鬱質。肝氣鬱滯，情緒容易低落焦慮，常嘆氣，胸脅悶脹。女性常見乳房脹痛、月經不調。需疏肝解鬱，同時注重心情的舒暢與排解。",
+    avoid:["咖啡因過量","酒類","過度進補藥材","長期壓抑情緒"],
+    tip:"氣鬱質的根本在於心情舒暢，茶飲只是輔助工具。建議搭配戶外活動、與朋友聊天，或投入喜愛的興趣，情志舒暢才能從根本解鬱。"},
+};
+
+let current=0,answers={};
+
+function renderQuestion(){
+  const q=QUESTIONS[current],total=QUESTIONS.length;
+  document.getElementById("progress-fill").style.width=(current/total*100)+"%";
+  document.getElementById("q-num").textContent=String(current+1).padStart(2,"0");
+  document.getElementById("q-text").textContent=q.text;
+  const track=document.getElementById("q-track");
+  track.innerHTML="";
+  for(let i=0;i<total;i++){const d=document.createElement("div");d.className="q-dot"+(i<current?" done":i===current?" active":"");track.appendChild(d);}
+  const bb=document.getElementById("btn-back"),bn=document.getElementById("btn-next"),bl=document.getElementById("btn-label");
+  bb.classList.toggle("hidden",current===0);
+  bn.disabled=answers[q.id]===undefined;
+  bl.textContent=current<total-1?"繼續":"查看結果";
+  const con=document.getElementById("q-options");
+  con.innerHTML="";
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement("button");
+    btn.className="opt"+(answers[q.id]===i?" selected":"");
+    btn.innerHTML=opt.label+'<span class="opt-dot"></span>';
+    btn.onclick=()=>{answers[q.id]=i;document.querySelectorAll(".opt").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");bn.disabled=false;};
+    con.appendChild(btn);
+  });
+  const inner=document.getElementById("quiz-inner");
+  inner.classList.remove("enter");void inner.offsetWidth;inner.classList.add("enter");
+}
+function goNext(){if(answers[QUESTIONS[current].id]===undefined)return;if(current<QUESTIONS.length-1){current++;renderQuestion();}else showResult();}
+function goBack(){if(current>0){current--;renderQuestion();}}
+
+function drawRadar(canvas,sorted,maxScore){
+  const ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,r=W*0.36;
+  const labels=sorted.map(s=>s[0]),vals=sorted.map(s=>s[1]),n=labels.length;
+  ctx.clearRect(0,0,W,H);
+  const sage="rgba(92,107,74,";
+  const angles=labels.map((_,i)=>(Math.PI*2/n)*i-Math.PI/2);
+  [0.25,0.5,0.75,1].forEach(f=>{
+    ctx.beginPath();
+    angles.forEach((a,i)=>{const x=cx+r*f*Math.cos(a),y=cy+r*f*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.closePath();ctx.strokeStyle=sage+(f===1?"0.18":"0.09")+")";ctx.lineWidth=f===1?1:0.6;ctx.stroke();
+  });
+  angles.forEach(a=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));ctx.strokeStyle=sage+"0.1)";ctx.lineWidth=0.6;ctx.stroke();});
+  angles.forEach(a=>{ctx.beginPath();ctx.arc(cx+r*Math.cos(a),cy+r*Math.sin(a),1.8,0,Math.PI*2);ctx.fillStyle=sage+"0.28)";ctx.fill();});
+  ctx.beginPath();
+  angles.forEach((a,i)=>{const f=maxScore>0?vals[i]/maxScore:0,x=cx+r*f*Math.cos(a),y=cy+r*f*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.closePath();ctx.fillStyle=sage+"0.1)";ctx.fill();ctx.strokeStyle=sage+"0.65)";ctx.lineWidth=1.5;ctx.stroke();
+  angles.forEach((a,i)=>{const f=maxScore>0?vals[i]/maxScore:0,x=cx+r*f*Math.cos(a),y=cy+r*f*Math.sin(a);ctx.beginPath();ctx.arc(x,y,i===0?4:2.5,0,Math.PI*2);ctx.fillStyle=i===0?"rgba(92,107,74,.9)":"rgba(92,107,74,.45)";ctx.fill();});
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  angles.forEach((a,i)=>{
+    const pad=1.24,x=cx+r*pad*Math.cos(a),y=cy+r*pad*Math.sin(a);
+    ctx.fillStyle=i===0?"rgba(92,107,74,.9)":"rgba(92,107,74,.5)";
+    ctx.font=i===0?`bold ${W*.047}px 'Noto Serif TC',serif`:`${W*.044}px 'Noto Serif TC',serif`;
+    ctx.fillText(labels[i],x,y);
+  });
+}
+
+function showResult(){
+  const keys=["平和","氣虛","陽虛","陰虛","痰濕","濕熱","血瘀","氣鬱"],scores={};
+  keys.forEach(k=>scores[k]=0);
+  QUESTIONS.forEach(q=>{const idx=answers[q.id];if(idx!==undefined)Object.entries(q.options[idx].scores).forEach(([k,v])=>{if(scores[k]!==undefined)scores[k]+=v;});});
+  const sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const top=sorted[0][0],maxScore=Math.max(...sorted.map(s=>s[1]),1),c=CONSTITUTIONS[top];
+  document.getElementById("r-name").textContent=c.name;
+  document.getElementById("r-en").textContent=c.en;
+  document.getElementById("r-desc").textContent=c.desc;
+  document.getElementById("r-tip").textContent=c.tip;
+  document.getElementById("hero-watermark").textContent=c.watermark;
+
+  const canvas=document.getElementById("radar-canvas"),size=Math.min(window.innerWidth*.85,260);
+  canvas.width=size;canvas.height=size;
+  drawRadar(canvas,sorted,maxScore);
+
+  const legend=document.getElementById("chart-legend");legend.innerHTML="";
+  sorted.forEach(([name,score],i)=>{
+    const pct=Math.round((score/maxScore)*100),row=document.createElement("div");
+    row.className="legend-row"+(i===0?" top":"");
+    row.innerHTML=`<div class="legend-dot"></div><div class="legend-name">${name}</div><div class="legend-bar-wrap"><div class="legend-bar-fill" id="lb-${name}"></div></div><div class="legend-pts">${score}</div>`;
+    legend.appendChild(row);
+    setTimeout(()=>{const el=document.getElementById("lb-"+name);if(el)el.style.width=pct+"%";},200+i*55);
+  });
+
+  const grid=document.getElementById("avoid-grid");grid.innerHTML="";
+  c.avoid.forEach(a=>{const card=document.createElement("div");card.className="avoid-card";card.innerHTML=`<div class="avoid-icon">${getIcon(a)}</div><div class="avoid-label">${a}</div>`;grid.appendChild(card);});
+
+  document.getElementById("quiz-view").style.display="none";
+  document.getElementById("result-view").style.display="block";
+  document.getElementById("progress-fill").style.width="100%";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function restart(){
+  current=0;answers={};
+  document.getElementById("result-view").style.display="none";
+  document.getElementById("quiz-view").style.display="block";
+  document.getElementById("hero-watermark").textContent="";
+  renderQuestion();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+renderQuestion();
+</script>
+</body>
+</html>
